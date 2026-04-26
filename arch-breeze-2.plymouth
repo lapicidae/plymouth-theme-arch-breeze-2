@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Arch Breeze 2
+Description=KDE Breeze inspired theme with native 4K support and dynamic resolution scaling
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/arch-breeze-2
+ScriptFile=/usr/share/plymouth/themes/arch-breeze-2/script
