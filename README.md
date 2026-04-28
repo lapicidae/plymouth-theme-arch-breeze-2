@@ -1,15 +1,17 @@
 # Arch Breeze 2 - Plymouth Theme
 <!-- ![Theme Preview](preview.png) -->
 <img src="preview.png" alt="Theme Preview" width="400" height="225">
+<img src="arch_logo.png" alt="Theme Preview" width="400" height="300">
 
 A Plymouth theme for Arch Linux based on the KDE Breeze aesthetic.  
-Version 2 has been refactored to handle different screen resolutions.
+Refactored to support various screen resolutions, as well as a command-line tool for customizing the layout.
 
 ## Technical Features
-* **Atomic Customization:** Includes `customisator.sh`, a system-utility-grade script for safe, menu-driven asset selection.
+* **Color Themes:** Switch between Dark and Light modes via configuration variable.
+* **Atomic Customization:** Includes `customisator.sh`, a system-utility-grade script for safe, menu-driven background and asset selection.
 * **Smart Resolution Handling:** Optimized for both **4K (2160p)** and **Standard** displays with native asset sets.
-* **Asset Priority:** The script looks for images in `assets/overwrite/` first. If not found, it selects assets from the resolution-specific folder (`2160p` or `default`).
-* **Dynamic Layout:** This should work with most screen resolutions without having to change the scaling settings in 'plymouthd.conf'.
+* **Asset Overwrite System:** Implements a priority-based loading logic. The script checks `assets/overwrite/` first, falling back to resolution-specific assets only if no custom assets are present.
+* **Dynamic Layout:** Designed to scale dynamically across most screen resolutions without requiring manual adjustments in `plymouthd.conf`.
 
 ## Project Structure
 
@@ -20,7 +22,7 @@ arch-breeze-2/
 ├── assets/
 │   ├── 2160p/                # High-DPI assets (3840x2160)
 │   ├── default/              # Standard assets
-│   └── overwrite/            # Active symlinks (overrides defaults)
+│   └── overwrite/            # Dynamic image overrides (for customization)
 ├── tools/
 │   ├── customisator.sh       # The main configuration utility
 │   ├── theme-test.sh         # Test the theme in a windowed environment
@@ -40,21 +42,30 @@ arch-breeze-2/
    sudo plymouth-set-default-theme -R arch-breeze-2
    ```
 
+### Arch Linux (PKGBUILD)
+If you are using the provided `PKGBUILD`:
+```bash
+cd dist/arch
+makepkg -si
+```
+
 ## Customization
-The theme uses an **Overlay System**. The boot script checks the `assets/overwrite/` folder first. If a symlink (e.g., `logo.png`) exists there, it is used; otherwise, the script falls back to the resolution-matched system asset.
+The theme offers two layers of customization: Visual Mode and an Asset Overlay System.
+
+* **Visual Mode (Light/Dark):** The core color scheme can be toggled via the `Theme.Settings.Mode` variable within the [script](script#L18). This adjusts background colors, text contrast, and input field styles globally to ensure optimal readability.
+* **Asset Overlay System:** The boot script implements a priority-based loading logic. It checks the `assets/overwrite/` folder first. If a file or symlink (e.g., `logo.png`) exists there, it takes precedence; otherwise, the script falls back to the resolution-matched system assetc
 
 ### Using the Customisator (Recommended)
-The customization utility should be run from the directory where you extracted the theme (before or after installation), as it requires relative access to the `assets` folders.
+The customization utility should be run from the directory where you extracted the theme (after installation).
 
 ```bash
 # From your local project folder:
 sudo ./tools/customisator.sh
 ```
 
-Alternatively, if you have already installed the theme, navigate to the system directory:
+Alternatively, if you've already installed the theme (e.g., via PKGBUILD), you can run the following command:
 ```bash
-cd /usr/share/plymouth/themes/arch-breeze-2
-sudo ./tools/customisator.sh
+sudo /usr/lib/plymouth-theme-arch-breeze-2/customisator
 ```
 
 * **Auto-Detection:** It identifies if your system is 4K.
@@ -75,8 +86,8 @@ You don't need to reboot to see your changes. Use the provided test script:
 ```
 
 ## Requirements
-* **Plymouth:** Boot animation system.
-* **Noto Sans Fonts:** Required for text rendering.
+* **Plymouth:** Graphical boot splash screen
+* **Noto Sans Fonts:** Optional, but recommended for optimal text output
 
 ## License
 MIT

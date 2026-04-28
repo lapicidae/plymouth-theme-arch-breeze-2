@@ -13,17 +13,37 @@
  */
 
 /* Visual Style - Colors & Opacity */
-Theme.Color.Background.Red      = 0.078;
-Theme.Color.Background.Green    = 0.086;
-Theme.Color.Background.Blue     = 0.094;
 
-Theme.Color.Text.Red            = 1.0;
-Theme.Color.Text.Green          = 1.0;
-Theme.Color.Text.Blue           = 1.0;
+/* Theme Mode: "dark" or "light" */
+Theme.Settings.Mode = "dark"; 
 
-Theme.Color.Input.Red           = 0.078;
-Theme.Color.Input.Green         = 0.086;
-Theme.Color.Input.Blue          = 0.094;
+if (Theme.Settings.Mode == "light") {
+    /* Light Theme Colors */
+    Theme.Color.Background.Red   = 0.968;
+    Theme.Color.Background.Green = 0.968;
+    Theme.Color.Background.Blue  = 0.968;
+
+    Theme.Color.Text.Red         = 0.078;
+    Theme.Color.Text.Green       = 0.086;
+    Theme.Color.Text.Blue        = 0.094;
+
+    Theme.Color.Input.Red        = 0.078;
+    Theme.Color.Input.Green      = 0.086;
+    Theme.Color.Input.Blue       = 0.094;
+} else {
+    /* Dark Theme Colors */
+    Theme.Color.Background.Red   = 0.078;
+    Theme.Color.Background.Green = 0.086;
+    Theme.Color.Background.Blue  = 0.094;
+
+    Theme.Color.Text.Red         = 1.0;
+    Theme.Color.Text.Green       = 1.0;
+    Theme.Color.Text.Blue        = 1.0;
+
+    Theme.Color.Input.Red        = 0.078;
+    Theme.Color.Input.Green      = 0.086;
+    Theme.Color.Input.Blue       = 0.094;
+}
 
 Theme.Opacity.Opaque            = 1.0;
 Theme.Opacity.Soft              = 0.95;

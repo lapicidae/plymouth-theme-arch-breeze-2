@@ -7,7 +7,8 @@
 			<feGaussianBlur stdDeviation="0.5"/>
 		</filter>
 	</defs>
-	<rect width="600" height="70" fill="#141618"/>
-	<rect x="3.5" y="4" width="593" height="62" rx="1.5467" ry="1.4629" fill="none" filter="url(#filter4)" stroke="#3daee9" stroke-linecap="round" stroke-width="5"/>
+	<rect width="600" height="70" display="none" fill="#141618"/>
+	<rect x="3.5" y="4" width="593" height="62" rx=".8" ry=".8" fill="#141618" opacity=".9"/>
+	<rect x="3.5" y="4" width="593" height="62" rx="1.547" ry="1.547" fill="none" filter="url(#filter4)" stroke="#3daee9" stroke-linecap="round" stroke-width="5"/>
 	<rect x="7.0086" y="7.4102" width="585.98" height="55.18" rx=".8" ry=".8" fill="#f9f9f9"/>
 </svg>
