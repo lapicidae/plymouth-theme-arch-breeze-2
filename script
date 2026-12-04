@@ -1,5 +1,5 @@
 /**
- * @file theme.script
+ * @file script
  * @brief Plymouth boot theme with dynamic scaling and smart asset loading
  * @author Andreas Hemmerle
  * @note Inspired by Jiri Tyr, Refactored by Gemini 3 Flash
@@ -15,7 +15,7 @@
 /* Visual Style - Colors & Opacity */
 
 /* Theme Mode: "dark" or "light" */
-Theme.Settings.Mode = "dark"; 
+Theme.Settings.Mode = "dark";
 
 if (Theme.Settings.Mode == "light") {
     /* Light Theme Colors */
@@ -26,10 +26,6 @@ if (Theme.Settings.Mode == "light") {
     Theme.Color.Text.Red         = 0.078;
     Theme.Color.Text.Green       = 0.086;
     Theme.Color.Text.Blue        = 0.094;
-
-    Theme.Color.Input.Red        = 0.078;
-    Theme.Color.Input.Green      = 0.086;
-    Theme.Color.Input.Blue       = 0.094;
 } else {
     /* Dark Theme Colors */
     Theme.Color.Background.Red   = 0.078;
@@ -39,11 +35,11 @@ if (Theme.Settings.Mode == "light") {
     Theme.Color.Text.Red         = 1.0;
     Theme.Color.Text.Green       = 1.0;
     Theme.Color.Text.Blue        = 1.0;
-
-    Theme.Color.Input.Red        = 0.078;
-    Theme.Color.Input.Green      = 0.086;
-    Theme.Color.Input.Blue       = 0.094;
 }
+
+Theme.Color.Input.Red           = 0.078;
+Theme.Color.Input.Green         = 0.086;
+Theme.Color.Input.Blue          = 0.094;
 
 Theme.Opacity.Opaque            = 1.0;
 Theme.Opacity.Soft              = 0.95;
@@ -110,21 +106,25 @@ if (GetScreenHeight() >= 2160) {
     Theme.Font.Entry            = "Noto Sans, Sans 30";
     Theme.Font.Message          = "Noto Sans, Sans 40";
     Theme.Font.Hint             = "Noto Sans, Sans 20";
-    
+
     Theme.Padding.LockOffset    = 13;
     Theme.Padding.BulletStart   = 19;
     Theme.Padding.BulletGap     = 5;
     Theme.Padding.RightMargin   = 15;
+    Theme.Padding.PromptGap     = 24;
+    Theme.Padding.HintGap       = 24;
 } else {
     Theme.Dir.Base              = "assets/default/";
     Theme.Font.Entry            = "Noto Sans, Sans 15";
     Theme.Font.Message          = "Noto Sans, Sans 20";
     Theme.Font.Hint             = "Noto Sans, Sans 10";
-    
+
     Theme.Padding.LockOffset    = 7;
     Theme.Padding.BulletStart   = 10;
     Theme.Padding.BulletGap     = 4;
     Theme.Padding.RightMargin   = 5;
+    Theme.Padding.PromptGap     = 12;
+    Theme.Padding.HintGap       = 12;
 }
 
 Theme.Dir.Overwrite             = "assets/overwrite/";
@@ -145,7 +145,7 @@ fun LoadSmartAsset(filename) {
 /**
  * Verifies asset integrity. Quits Plymouth on critical failure to prevent crashes.
  */
-fun AssertAssetExists(image, label) {
+fun AssertAssetExists(image) {
     if (!image) Plymouth.Quit();
 }
 
@@ -169,7 +169,7 @@ Global.Lock.Object              = null;
 Global.Message.Sprite           = null;
 Global.Hint.Sprite              = null;
 Global.Dialog.Object            = null;
-Global.RotationCache            = []; 
+Global.RotationCache            = [];
 
 /* Animation state for password entry */
 Global.Dialog.Active            = 0;
@@ -201,8 +201,8 @@ fun init() {
 
     /* 1. Spinner Setup */
     Global.Spinner.Object.Image = LoadSmartAsset(File.Spinner);
-    AssertAssetExists(Global.Spinner.Object.Image, "Spinner");
-    
+    AssertAssetExists(Global.Spinner.Object.Image);
+
     Global.Spinner.Object.Sprite = SpriteNew();
     Global.Spinner.Object.Frame  = 0;
     Global.Spinner.Object.Sprite.SetImage(GetRotatedFrame(0));
@@ -214,7 +214,7 @@ fun init() {
 
     /* 2. Logo Setup */
     Global.Logo.Object.Image = LoadSmartAsset(File.Logo);
-    AssertAssetExists(Global.Logo.Object.Image, "Logo");
+    AssertAssetExists(Global.Logo.Object.Image);
 
     Global.Logo.Object.Sprite = Sprite(Global.Logo.Object.Image);
     Global.Logo.Object.Y      = GetScreenHeight() / 2 - Global.Logo.Object.Image.GetHeight() / 2;
@@ -225,7 +225,7 @@ fun init() {
 
     /* 3. Entry Field Setup */
     Global.Entry.Object.Image = LoadSmartAsset(File.EntryField);
-    AssertAssetExists(Global.Entry.Object.Image, "Entry Field");
+    AssertAssetExists(Global.Entry.Object.Image);
 
     Global.Entry.Object.Sprite = SpriteNew();
     Global.Entry.Object.Sprite.SetImage(Global.Entry.Object.Image);
@@ -239,14 +239,14 @@ fun init() {
     Global.Entry.Object.Sprite.SetPosition(Global.Entry.Object.X, Global.Entry.Object.Y, Theme.Z.EntryBox);
 
     /* 4. Lock Icon Setup */
-    Global.Lock.Object.Image = LoadSmartAsset(File.SecureLock); 
+    Global.Lock.Object.Image = LoadSmartAsset(File.SecureLock);
     if (Global.Lock.Object.Image) {
         Global.Lock.Object.Sprite = SpriteNew();
         Global.Lock.Object.Sprite.SetImage(Global.Lock.Object.Image);
-        
+
         Global.Lock.Object.X = Global.Entry.Object.X + Theme.Padding.LockOffset;
         Global.Lock.Object.Y = Global.Entry.Object.Y + (Global.Entry.Object.Image.GetHeight() / 2) - (Global.Lock.Object.Image.GetHeight() / 2);
-        
+
         Global.Lock.Object.Sprite.SetPosition(Global.Lock.Object.X, Global.Lock.Object.Y, Theme.Z.LockIcon);
         Global.Lock.Object.Sprite.SetOpacity(Theme.Opacity.Transparent);
     }
@@ -261,11 +261,15 @@ fun init() {
 
     /* 6. Dialog & Bullet Setup */
     Global.Dialog.Object.BulletImage = LoadSmartAsset(File.PasswordBullet);
-    AssertAssetExists(Global.Dialog.Object.BulletImage, "Bullet Asset");
+    AssertAssetExists(Global.Dialog.Object.BulletImage);
 
     Global.Dialog.Object.MessageSprite = SpriteNew();
     Global.Dialog.Object.MessageSprite.SetZ(Theme.Z.DialogMessage);
-    
+
+    Global.Dialog.Object.InputSprite = SpriteNew();
+    Global.Dialog.Object.InputSprite.SetZ(Theme.Z.Bullets);
+    Global.Dialog.Object.InputSprite.SetOpacity(Theme.Opacity.Transparent);
+
     UpdateDialogVisibility(0);
 }
 
@@ -276,17 +280,37 @@ fun UpdateDialogVisibility(is_visible) {
     Global.Dialog.Active = is_visible;
     Global.Entry.Object.Sprite.SetOpacity(is_visible);
     Global.Dialog.Object.MessageSprite.SetOpacity(is_visible);
-    
+
     if (Global.Lock.Object.Sprite) {
         Global.Lock.Object.Sprite.SetOpacity(is_visible);
     }
-    
+
     if (!is_visible) {
+        Global.Dialog.Object.InputSprite.SetOpacity(Theme.Opacity.Transparent);
         Global.Hint.Sprite.SetOpacity(Theme.Opacity.Transparent);
+        Global.Dialog.LastBulletCount = -1;
+        Global.Dialog.FadeAlpha       = 1.0;
     }
-    
-    for (i = 0; Global.Dialog.Object.Bullets[i]; i++) {
-        Global.Dialog.Object.Bullets[i].Sprite.SetOpacity(is_visible);
+
+    for (local.i = 0; Global.Dialog.Object.Bullets[local.i]; local.i++) {
+        Global.Dialog.Object.Bullets[local.i].Sprite.SetOpacity(is_visible);
+    }
+}
+
+/**
+ * Renders a dialog prompt centered above the entry field, or hides it if empty.
+ */
+fun SetDialogPrompt(text) {
+    if (text && text != "") {
+        local.text_img = Image.Text(text, Theme.Color.Text.Red, Theme.Color.Text.Green, Theme.Color.Text.Blue, 1.0, Theme.Font.Entry);
+        local.text_x   = GetScreenWidth() / 2 - local.text_img.GetWidth() / 2;
+        local.text_y   = Global.Entry.Object.Y - local.text_img.GetHeight() - Theme.Padding.PromptGap;
+
+        Global.Dialog.Object.MessageSprite.SetImage(local.text_img);
+        Global.Dialog.Object.MessageSprite.SetPosition(local.text_x, local.text_y, Theme.Z.DialogMessage);
+        Global.Dialog.Object.MessageSprite.SetOpacity(Theme.Opacity.Soft);
+    } else {
+        Global.Dialog.Object.MessageSprite.SetOpacity(Theme.Opacity.Transparent);
     }
 }
 
@@ -302,27 +326,19 @@ fun UpdateDialogVisibility(is_visible) {
 fun display_password_callback(prompt_text, current_bullets) {
     UpdateDialogVisibility(1);
     Global.Spinner.Object.Sprite.SetOpacity(Theme.Opacity.Transparent);
+    Global.Dialog.Object.InputSprite.SetOpacity(Theme.Opacity.Transparent);
 
-    /* Handle Placeholder Logic */
-    local.placeholder = "";
-    if (Theme.Settings.ShowPlaceholder) {
-        if (prompt_text && prompt_text != "") {
-            local.placeholder = prompt_text;
-        } else {
-            local.placeholder = "Enter Password";
-        }
-    }
+    SetDialogPrompt(prompt_text);
 
-    if (local.placeholder != "" && current_bullets == 0) {
-        local.text_img = Image.Text(local.placeholder, Theme.Color.Input.Red, Theme.Color.Input.Green, Theme.Color.Input.Blue, 1.0, Theme.Font.Entry);
-        local.text_x   = Global.Entry.Object.X + (Global.Entry.Object.Image.GetWidth() / 2) - (local.text_img.GetWidth() / 2);
-        local.text_y   = Global.Entry.Object.Y + (Global.Entry.Object.Image.GetHeight() / 2) - (local.text_img.GetHeight() / 2);
-        
-        Global.Dialog.Object.MessageSprite.SetImage(local.text_img);
-        Global.Dialog.Object.MessageSprite.SetPosition(local.text_x, local.text_y, Theme.Z.DialogMessage);
-        Global.Dialog.Object.MessageSprite.SetOpacity(Theme.Opacity.Opaque);
-    } else {
-        Global.Dialog.Object.MessageSprite.SetOpacity(Theme.Opacity.Transparent);
+    /* Optional placeholder inside empty entry field */
+    if (Theme.Settings.ShowPlaceholder && current_bullets == 0) {
+        local.ph_img = Image.Text("Enter Password", Theme.Color.Input.Red, Theme.Color.Input.Green, Theme.Color.Input.Blue, 1.0, Theme.Font.Entry);
+        local.ph_x   = Global.Entry.Object.X + (Global.Entry.Object.Image.GetWidth() / 2) - (local.ph_img.GetWidth() / 2);
+        local.ph_y   = Global.Entry.Object.Y + (Global.Entry.Object.Image.GetHeight() / 2) - (local.ph_img.GetHeight() / 2);
+
+        Global.Dialog.Object.InputSprite.SetImage(local.ph_img);
+        Global.Dialog.Object.InputSprite.SetPosition(local.ph_x, local.ph_y, Theme.Z.Bullets);
+        Global.Dialog.Object.InputSprite.SetOpacity(Theme.Opacity.Opaque);
     }
 
     /* Calculate Bullet Container bounds */
@@ -331,9 +347,13 @@ fun display_password_callback(prompt_text, current_bullets) {
     } else {
         local.cursor_x = Global.Entry.Object.X + Theme.Padding.BulletStart;
     }
-    
+
     local.box_end_x     = Global.Entry.Object.X + Global.Entry.Object.Image.GetWidth() - Theme.Padding.RightMargin;
-    local.visible_limit = Math.Int((local.box_end_x - local.cursor_x) / Global.Dialog.Object.BulletImage.GetWidth());
+    local.bullet_w      = Global.Dialog.Object.BulletImage.GetWidth();
+    local.visible_limit = Math.Int((local.box_end_x - local.cursor_x) / local.bullet_w);
+    if (local.visible_limit < 1) {
+        local.visible_limit = 1;
+    }
     if (current_bullets > local.visible_limit) {
         local.scroll_offset = current_bullets - local.visible_limit;
     } else {
@@ -347,29 +367,29 @@ fun display_password_callback(prompt_text, current_bullets) {
     Global.Dialog.LastBulletCount = current_bullets;
 
     /* Render Bullets */
-    for (i = 0; Global.Dialog.Object.Bullets[i] || i < current_bullets; i++) {
-        if (!Global.Dialog.Object.Bullets[i]) {
-            Global.Dialog.Object.Bullets[i].Sprite = SpriteNew();
-            Global.Dialog.Object.Bullets[i].Sprite.SetImage(Global.Dialog.Object.BulletImage);
-            Global.Dialog.Object.Bullets[i].Y      = Global.Entry.Object.Y + (Global.Entry.Object.Image.GetHeight() / 2) - (Global.Dialog.Object.BulletImage.GetHeight() / 2);
-            Global.Dialog.Object.Bullets[i].Sprite.SetZ(Theme.Z.Bullets);
+    for (local.i = 0; Global.Dialog.Object.Bullets[local.i] || local.i < current_bullets; local.i++) {
+        if (!Global.Dialog.Object.Bullets[local.i]) {
+            Global.Dialog.Object.Bullets[local.i].Sprite = SpriteNew();
+            Global.Dialog.Object.Bullets[local.i].Sprite.SetImage(Global.Dialog.Object.BulletImage);
+            Global.Dialog.Object.Bullets[local.i].Y      = Global.Entry.Object.Y + (Global.Entry.Object.Image.GetHeight() / 2) - (Global.Dialog.Object.BulletImage.GetHeight() / 2);
+            Global.Dialog.Object.Bullets[local.i].Sprite.SetZ(Theme.Z.Bullets);
         }
 
-        if (i < current_bullets && i >= local.scroll_offset) {
-            local.rel_index = i - local.scroll_offset;
-            local.bullet_x  = local.cursor_x + (local.rel_index * Global.Dialog.Object.BulletImage.GetWidth());
-            
-            Global.Dialog.Object.Bullets[i].Sprite.SetPosition(local.bullet_x, Global.Dialog.Object.Bullets[i].Y, Theme.Z.Bullets);
-            
+        if (local.i < current_bullets && local.i >= local.scroll_offset) {
+            local.rel_index = local.i - local.scroll_offset;
+            local.bullet_x  = local.cursor_x + (local.rel_index * local.bullet_w);
+
+            Global.Dialog.Object.Bullets[local.i].Sprite.SetPosition(local.bullet_x, Global.Dialog.Object.Bullets[local.i].Y, Theme.Z.Bullets);
+
             /* Apply fade effect to the newest bullet */
-            if (i == current_bullets - 1) {
+            if (local.i == current_bullets - 1) {
                 local.alpha = Global.Dialog.FadeAlpha;
             } else {
                 local.alpha = Theme.Opacity.Opaque;
             }
-            Global.Dialog.Object.Bullets[i].Sprite.SetOpacity(local.alpha);
+            Global.Dialog.Object.Bullets[local.i].Sprite.SetOpacity(local.alpha);
         } else {
-            Global.Dialog.Object.Bullets[i].Sprite.SetOpacity(Theme.Opacity.Transparent);
+            Global.Dialog.Object.Bullets[local.i].Sprite.SetOpacity(Theme.Opacity.Transparent);
         }
     }
 }
@@ -379,23 +399,30 @@ fun display_password_callback(prompt_text, current_bullets) {
  */
 fun display_question_callback(text, response_text) {
     UpdateDialogVisibility(0);
-    Global.Spinner.Object.Sprite.SetOpacity(Theme.Opacity.Opaque);
+    Global.Dialog.Active = 1;
+    Global.Entry.Object.Sprite.SetOpacity(Theme.Opacity.Opaque);
+    Global.Spinner.Object.Sprite.SetOpacity(Theme.Opacity.Transparent);
 
-    local.q_img = Image.Text(text, Theme.Color.Text.Red, Theme.Color.Text.Green, Theme.Color.Text.Blue, 1.0, Theme.Font.Entry);
-    Global.Message.Sprite.SetImage(local.q_img);
-    
-    local.q_x = GetScreenWidth() / 2 - local.q_img.GetWidth() / 2;
-    local.q_y = Global.Entry.Object.Y + (Global.Entry.Object.Image.GetHeight() / 2) - (local.q_img.GetHeight() / 2);
-    Global.Message.Sprite.SetPosition(local.q_x, local.q_y, Theme.Z.SystemMessage);
-    Global.Message.Sprite.SetOpacity(Theme.Opacity.Soft);
-
-    local.h_img = Image.Text("Press Enter to confirm", 0.8, 0.8, 0.8, 1.0, Theme.Font.Hint);
-    Global.Hint.Sprite.SetImage(local.h_img);
-    Global.Hint.Sprite.SetPosition(GetScreenWidth() / 2 - local.h_img.GetWidth() / 2, local.q_y + 80, Theme.Z.HintMessage);
+    SetDialogPrompt(text);
 
     if (response_text && response_text != "") {
-        Global.Hint.Sprite.SetOpacity(Theme.Opacity.Opaque);
+        local.resp_img = Image.Text(response_text, Theme.Color.Input.Red, Theme.Color.Input.Green, Theme.Color.Input.Blue, 1.0, Theme.Font.Entry);
+        local.resp_x   = Global.Entry.Object.X + Theme.Padding.BulletStart;
+        local.resp_y   = Global.Entry.Object.Y + (Global.Entry.Object.Image.GetHeight() / 2) - (local.resp_img.GetHeight() / 2);
+
+        Global.Dialog.Object.InputSprite.SetImage(local.resp_img);
+        Global.Dialog.Object.InputSprite.SetPosition(local.resp_x, local.resp_y, Theme.Z.Bullets);
+        Global.Dialog.Object.InputSprite.SetOpacity(Theme.Opacity.Opaque);
+
+        local.h_img = Image.Text("Press Enter to confirm", Theme.Color.Text.Red, Theme.Color.Text.Green, Theme.Color.Text.Blue, 1.0, Theme.Font.Hint);
+        local.h_x   = GetScreenWidth() / 2 - local.h_img.GetWidth() / 2;
+        local.h_y   = Global.Entry.Object.Y + Global.Entry.Object.Image.GetHeight() + Theme.Padding.HintGap;
+
+        Global.Hint.Sprite.SetImage(local.h_img);
+        Global.Hint.Sprite.SetPosition(local.h_x, local.h_y, Theme.Z.HintMessage);
+        Global.Hint.Sprite.SetOpacity(Theme.Opacity.Soft);
     } else {
+        Global.Dialog.Object.InputSprite.SetOpacity(Theme.Opacity.Transparent);
         Global.Hint.Sprite.SetOpacity(Theme.Opacity.Transparent);
     }
 }
@@ -404,12 +431,24 @@ fun display_question_callback(text, response_text) {
  * Displays system status messages at the top of the screen.
  */
 fun display_message_callback(text) {
+    if (!text || text == "") {
+        Global.Message.Sprite.SetOpacity(Theme.Opacity.Transparent);
+        return;
+    }
+
     local.m_img = Image.Text(text, Theme.Color.Text.Red, Theme.Color.Text.Green, Theme.Color.Text.Blue, 1.0, Theme.Font.Message);
     Global.Message.Sprite.SetImage(local.m_img);
     local.m_x = GetScreenWidth() / 2 - local.m_img.GetWidth() / 2;
-    local.m_y = GetScreenHeight() * 0.3; 
+    local.m_y = GetScreenHeight() * 0.3;
     Global.Message.Sprite.SetPosition(local.m_x, local.m_y, Theme.Z.SystemMessage);
     Global.Message.Sprite.SetOpacity(Theme.Opacity.Soft);
+}
+
+/**
+ * Hides the system status message.
+ */
+fun hide_message_callback(text) {
+    Global.Message.Sprite.SetOpacity(Theme.Opacity.Transparent);
 }
 
 /**
@@ -426,7 +465,7 @@ fun refresh_callback() {
     if (Global.Dialog.Active && Global.Dialog.FadeAlpha < 1.0) {
         Global.Dialog.FadeAlpha += Theme.Anim.FadeIncrement;
         if (Global.Dialog.FadeAlpha > 1.0) Global.Dialog.FadeAlpha = 1.0;
-        
+
         if (Global.Dialog.LastBulletCount > 0) {
             local.last_idx = Global.Dialog.LastBulletCount - 1;
             Global.Dialog.Object.Bullets[local.last_idx].Sprite.SetOpacity(Global.Dialog.FadeAlpha);
@@ -437,17 +476,17 @@ fun refresh_callback() {
 /**
  * Resets the UI state to normal operation.
  */
-fun display_normal_callback() { 
+fun display_normal_callback() {
     UpdateDialogVisibility(0);
-    Global.Message.Sprite.SetOpacity(Theme.Opacity.Transparent); 
+    Global.Message.Sprite.SetOpacity(Theme.Opacity.Transparent);
     Global.Spinner.Object.Sprite.SetOpacity(Theme.Opacity.Opaque);
 }
 
 /**
  * Cleanup routine executed on theme termination.
  */
-fun quit_callback() { 
-    Global.Spinner.Object.Sprite.SetOpacity(Theme.Opacity.Transparent); 
+fun quit_callback() {
+    Global.Spinner.Object.Sprite.SetOpacity(Theme.Opacity.Transparent);
 }
 
 /**
@@ -463,4 +502,5 @@ Plymouth.SetDisplayNormalFunction(display_normal_callback);
 Plymouth.SetDisplayPasswordFunction(display_password_callback);
 Plymouth.SetDisplayQuestionFunction(display_question_callback);
 Plymouth.SetMessageFunction(display_message_callback);
+Plymouth.SetHideMessageFunction(hide_message_callback);
 Plymouth.SetQuitFunction(quit_callback);
