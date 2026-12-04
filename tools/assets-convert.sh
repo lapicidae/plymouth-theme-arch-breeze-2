@@ -6,29 +6,52 @@
 # Global configuration
 readonly DEFAULT_DPI=300
 
-# Standard usage information using Here-Doc
+#######################################
+# Display usage information and exit.
+# Globals:
+#   DEFAULT_DPI
+# Arguments:
+#   exit_code: Optional exit status (default: 1).
+# Outputs:
+#   Writes usage instructions to stdout.
+#######################################
 usage() {
+	local exit_code="${1:-1}"
+	local script_name="${0##*/}"
 	cat <<EOF
-Usage: $(basename "$0") <HEIGHT> <FILE_PATTERN> [OPTIONS]
+Usage: ${script_name} <HEIGHT> <FILE_PATTERN> [OPTIONS]
 
 Arguments:
-	HEIGHT          Mandatory output height in pixels.
-	FILE_PATTERN    Shell pattern for input files (e.g., "*.svg").
+	HEIGHT          Mandatory positive output height in pixels.
+	FILE_PATTERN    Shell pattern or file path for input SVGs (e.g., "*.svg").
 
 Options:
 	-h              Show this help message and exit.
-	-d DPI          Set the output DPI (default: $DEFAULT_DPI).
+	-d DPI          Set the output DPI (default: ${DEFAULT_DPI}).
 	-o DIR          Set output directory (default: same as input).
 	-f              Force overwrite if destination file exists.
 	-s              Follow symbolic links (default: ignored).
 
 Example:
-	$ $(basename "$0") 512 "*.svg" -o ./build -s
+	$ ${script_name} 512 "*.svg" -o ./build -s
 EOF
-	exit 1
+	exit "${exit_code}"
 }
 
-# Main conversion logic
+#######################################
+# Convert matching SVG files to PNG using inkscape.
+# Arguments:
+#   height: Output height in pixels.
+#   dpi: Output DPI.
+#   out_dir: Output directory (empty for same directory as input).
+#   force_overwrite: Whether to overwrite existing PNGs ('true'/'false').
+#   follow_links: Whether to follow symlinks ('true'/'false').
+#   patterns: Input file paths or glob patterns.
+# Outputs:
+#   Writes progress to stdout and errors to stderr.
+# Returns:
+#   0 on success, 1 if no files were converted or inkscape failed.
+#######################################
 convert_assets() {
 	local height="$1"
 	local dpi="$2"
@@ -36,93 +59,170 @@ convert_assets() {
 	local force_overwrite="$4"
 	local follow_links="$5"
 	shift 5
-	local files=("$@")
-	local file_found=false
+	local patterns=("$@")
+	local files=()
+	local pattern matched file
+	local file_found='false'
+	local had_error='false'
+
+	for pattern in "${patterns[@]}"; do
+		if [[ -e "${pattern}" || -L "${pattern}" ]]; then
+			files+=("${pattern}")
+		else
+			mapfile -t matched < <(compgen -G "${pattern}" || true)
+			if (( ${#matched[@]} > 0 )); then
+				files+=("${matched[@]}")
+			fi
+		fi
+	done
 
 	if ! command -v inkscape &> /dev/null; then
 		printf "Error: inkscape is not installed.\n" >&2
-		exit 1
+		return 1
 	fi
 
-	if [[ -n "$out_dir" ]]; then
-		mkdir -p "$out_dir"
+	if [[ -n "${out_dir}" ]]; then
+		mkdir -p "${out_dir}"
 	fi
 
 	for file in "${files[@]}"; do
-		# Check if file exists
-		[[ -e "$file" ]] || continue
-
-		# Ignore symbolic links unless explicitly allowed
-		if [[ -L "$file" && "$follow_links" = false ]]; then
-			printf "Skipping link: %s (Use -s to include symbolic links)\n" "$file"
+		# Ignore symbolic links unless allowed (check before -e for broken links).
+		if [[ -L "${file}" && "${follow_links}" == 'false' ]]; then
+			printf "Skipping link: %s (Use -s to include symbolic links)\n" \
+				"${file}"
 			continue
 		fi
 
-		file_found=true
-		local base_name
-		base_name=$(basename "${file%.svg}.png")
-		
+		[[ -e "${file}" ]] || continue
+
+		file_found='true'
+		local base_name="${file##*/}"
+		base_name="${base_name%.svg}.png"
+
 		local output_path
-		if [[ -n "$out_dir" ]]; then
-			output_path="${out_dir%/}/$base_name"
+		if [[ -n "${out_dir}" ]]; then
+			output_path="${out_dir%/}/${base_name}"
 		else
 			output_path="${file%.svg}.png"
 		fi
 
-		# Overwrite logic
-		if [[ -e "$output_path" && "$force_overwrite" = false ]]; then
-			printf "Skipping: %s (Exists: %s). Use -f to overwrite.\n" "$file" "$output_path"
+		if [[ -e "${output_path}" && "${force_overwrite}" == 'false' ]]; then
+			printf "Skipping: %s (Exists: %s). Use -f to overwrite.\n" \
+				"${file}" "${output_path}"
 			continue
 		fi
 
-		printf "Processing: %s -> %s (Height: %dpx)\n" "$file" "$output_path" "$height"
+		printf "Processing: %s -> %s (Height: %dpx)\n" \
+			"${file}" "${output_path}" "${height}"
 
-		if ! inkscape "$file" \
+		if ! inkscape "${file}" \
 				--export-type=png \
-				--export-filename="$output_path" \
-				--export-height="$height" \
-				--export-dpi="$dpi"; then
-			printf "Error: Failed to convert %s\n" "$file" >&2
+				--export-filename="${output_path}" \
+				--export-height="${height}" \
+				--export-dpi="${dpi}"; then
+			printf "Error: Failed to convert %s\n" "${file}" >&2
+			had_error='true'
 		fi
 	done
 
-	if [[ "$file_found" = false ]]; then
+	if [[ "${file_found}" == 'false' ]]; then
 		printf "Error: No matching SVG files (or only ignored links) found.\n" >&2
+		return 1
 	fi
+
+	if [[ "${had_error}" == 'true' ]]; then
+		return 1
+	fi
+
+	return 0
 }
 
+#######################################
+# Parse CLI arguments and invoke asset conversion.
+# Globals:
+#   DEFAULT_DPI
+# Arguments:
+#   CLI arguments passed to the script.
+# Outputs:
+#   Writes errors to stderr.
+# Returns:
+#   Exit status from convert_assets or 1 on invalid arguments.
+#######################################
 main() {
-	local dpi="$DEFAULT_DPI"
+	local dpi="${DEFAULT_DPI}"
 	local out_dir=""
 	local height=""
-	local force_overwrite=false
-	local follow_links=false
+	local force_overwrite='false'
+	local follow_links='false'
 	local input_patterns=()
 
-	if [[ $# -lt 2 ]]; then
-		usage
+	if [[ "${1:-}" == '-h' || "${1:-}" == '--help' ]]; then
+		usage 0
+	fi
+
+	if (( $# < 2 )); then
+		usage 1
 	fi
 
 	height="$1"
-	[[ "$height" =~ ^[0-9]+$ ]] || { printf "Error: Invalid HEIGHT.\n" >&2; usage; }
+	if [[ ! "${height}" =~ ^[1-9][0-9]*$ ]]; then
+		printf "Error: Invalid HEIGHT (must be a positive integer).\n" >&2
+		usage 1
+	fi
 	shift
 
-	# Parse flags and patterns
-	while [[ $# -gt 0 ]]; do
+	while (( $# > 0 )); do
 		case "$1" in
-			-h) usage ;;
-			-d) dpi="$2"; shift 2 ;;
-			-o) out_dir="$2"; shift 2 ;;
-			-f) force_overwrite=true; shift ;;
-			-s) follow_links=true; shift ;;
-			-*) printf "Unknown option: %s\n" "$1" >&2; usage ;;
-			*) input_patterns+=("$1"); shift ;;
+			-h|--help)
+				usage 0
+				;;
+			-d)
+				if (( $# < 2 )); then
+					printf "Error: %s requires an argument.\n" "$1" >&2
+					usage 1
+				fi
+				dpi="$2"
+				shift 2
+				;;
+			-o)
+				if (( $# < 2 )); then
+					printf "Error: %s requires an argument.\n" "$1" >&2
+					usage 1
+				fi
+				out_dir="$2"
+				shift 2
+				;;
+			-f)
+				force_overwrite='true'
+				shift
+				;;
+			-s)
+				follow_links='true'
+				shift
+				;;
+			-*)
+				printf "Unknown option: %s\n" "$1" >&2
+				usage 1
+				;;
+			*)
+				input_patterns+=("$1")
+				shift
+				;;
 		esac
 	done
 
-	[[ ${#input_patterns[@]} -gt 0 ]] || usage
+	if [[ ! "${dpi}" =~ ^[1-9][0-9]*$ ]]; then
+		printf "Error: Invalid DPI (must be a positive integer).\n" >&2
+		usage 1
+	fi
 
-	convert_assets "$height" "$dpi" "$out_dir" "$force_overwrite" "$follow_links" "${input_patterns[@]}"
+	if (( ${#input_patterns[@]} == 0 )); then
+		usage 1
+	fi
+
+	convert_assets \
+		"${height}" "${dpi}" "${out_dir}" \
+		"${force_overwrite}" "${follow_links}" "${input_patterns[@]}"
 }
 
 main "$@"
