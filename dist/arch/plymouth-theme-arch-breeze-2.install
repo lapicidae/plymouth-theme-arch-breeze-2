@@ -1,0 +1,37 @@
+_theme_name="arch-breeze-2"
+_theme_dir="/usr/share/plymouth/themes/${_theme_name}"
+
+post_install() {
+  printf "==> To activate the theme, run: sudo plymouth-set-default-theme -R %s\n" "${_theme_name}"
+  printf "==> Customization tool available at: /usr/lib/plymouth-theme-%s/customisator\n" "${_theme_name}"
+}
+
+post_upgrade() {
+  post_install
+}
+
+pre_remove() {
+  # Delete symlinks in 'overwrite' that point to files within the same theme directory.
+  # This prevents pacman from complaining about a non-empty directory.
+  if [ -d "${_theme_dir}/assets/overwrite" ]; then
+    local target
+    find "${_theme_dir}/assets/overwrite" -maxdepth 1 -type l -print0 | while IFS= read -r -d '' link; do
+      # Resolve relative and broken targets against the symlink's directory
+      target=$(readlink -m -- "$link")
+      case "$target" in
+        "${_theme_dir}"/*) rm -f -- "$link" ;;
+      esac
+    done
+  fi
+}
+
+post_remove() {
+  # Fallback if the active theme was just removed
+  if [ "$(plymouth-set-default-theme)" = "${_theme_name}" ]; then
+    printf "==> Active theme uninstalled. Resetting to default...\n"
+    plymouth-set-default-theme breeze 2>/dev/null || plymouth-set-default-theme details
+    printf "==> Note: Remember to regenerate your initramfs (e.g., mkinitcpio -P)\n"
+  fi
+}
+
+# vim:set ts=2 sw=2 et:

@@ -1,0 +1,75 @@
+# Maintainer: Andreas Hemmerle <andreas.hemmerle@gmail.com>
+# Contributor: Jiri Tyr <jiri.tyr@gmail.com>
+
+# shellcheck disable=SC2148,SC2034,SC2154
+
+pkgname=plymouth-theme-arch-breeze-2-git
+_repo=plymouth-theme-arch-breeze-2
+pkgver=git
+pkgrel=1
+pkgdesc='KDE Breeze inspired theme with native 4K support and dynamic resolution scaling.'
+arch=('any')
+url="https://github.com/lapicidae/${_repo}/"
+license=('MIT')
+install="${pkgname%-git}.install"
+depends=('plymouth')
+optdepends=('noto-fonts: for optimal text output')
+makedepends=('git')
+provides=("${pkgname%-git}")
+conflicts=("${pkgname%-git}")
+source=("${pkgname}::git+https://github.com/lapicidae/${_repo}.git"
+        "${pkgname%-git}.hook")
+sha256sums=('SKIP'
+            '768dfaea678196e6177dad3859b29448592bed3b6a2bbfc52250866bd529ec66')
+
+pkgver() {
+  cd "$pkgname" || return 1
+  local _rev _sha
+  _rev=$(git rev-list --count HEAD) || return 1
+  _sha=$(git rev-parse --short HEAD) || return 1
+  printf "r%s.%s" "$_rev" "$_sha"
+}
+
+package() {
+  cd "$srcdir/$pkgname" || return 1
+
+  _themedir="$pkgdir/usr/share/plymouth/themes/arch-breeze-2"
+  _libdir="$pkgdir/usr/lib/${pkgname%-git}"
+
+  install -d "${_themedir}/assets/"
+  install -d "${_libdir}"
+
+  install -m644 arch-breeze-2.plymouth "${_themedir}/arch-breeze-2.plymouth"
+  install -m644 script "${_themedir}/script"
+  install -m644 arch_logo.png "${_themedir}/arch_logo.png"
+  install -m644 preview.png "${_themedir}/preview.png"
+
+  (
+    cd assets || exit 1
+    shopt -s nullglob
+
+    for dir in */; do
+      _dirname="${dir%/}"
+
+      [[ "$_dirname" == "scalable" ]] && continue
+
+      install -d "${_themedir}/assets/$_dirname"
+
+      _files=("$_dirname"/*.png)
+      if (( ${#_files[@]} > 0 )); then
+        cp -P -- "${_files[@]}" "${_themedir}/assets/$_dirname/"
+        find "${_themedir}/assets/$_dirname" -type f -exec chmod 644 {} +
+      fi
+    done
+  )
+
+  install -m755 tools/customisator.sh "${_libdir}/customisator"
+
+  install -Dm644 "${srcdir}/${pkgname%-git}.hook" "$pkgdir/usr/share/libalpm/hooks/${pkgname%-git}.hook"
+
+  install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+  install -Dm644 README.md "${pkgdir}/usr/share/doc/${pkgname}/README.md"
+}
+
+
+# vim:set ts=2 sw=2 et:

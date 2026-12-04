@@ -1,0 +1,19 @@
+pkgbase = plymouth-theme-arch-breeze-2-git
+	pkgdesc = KDE Breeze inspired theme with native 4K support and dynamic resolution scaling.
+	pkgver = git
+	pkgrel = 1
+	url = https://github.com/lapicidae/plymouth-theme-arch-breeze-2/
+	install = plymouth-theme-arch-breeze-2.install
+	arch = any
+	license = MIT
+	makedepends = git
+	depends = plymouth
+	optdepends = noto-fonts: for optimal text output
+	provides = plymouth-theme-arch-breeze-2
+	conflicts = plymouth-theme-arch-breeze-2
+	source = plymouth-theme-arch-breeze-2-git::git+https://github.com/lapicidae/plymouth-theme-arch-breeze-2.git
+	source = plymouth-theme-arch-breeze-2.hook
+	sha256sums = SKIP
+	sha256sums = 768dfaea678196e6177dad3859b29448592bed3b6a2bbfc52250866bd529ec66
+
+pkgname = plymouth-theme-arch-breeze-2-git

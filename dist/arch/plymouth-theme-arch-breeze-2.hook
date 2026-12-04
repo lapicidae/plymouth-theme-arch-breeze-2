@@ -1,0 +1,9 @@
+[Trigger]
+Type = Package
+Operation = Upgrade
+Target = plymouth-theme-arch-breeze-2*
+
+[Action]
+Description = Checking if Plymouth initramfs needs update for Arch Breeze 2...
+When = PostTransaction
+Exec = /usr/bin/bash -c 'if [ "$(plymouth-set-default-theme)" = "arch-breeze-2" ]; then /usr/bin/plymouth-set-default-theme -R arch-breeze-2; fi'
